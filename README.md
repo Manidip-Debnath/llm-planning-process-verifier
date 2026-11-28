@@ -1,121 +1,105 @@
 # Free Process Supervision for LLM Planning
 
-**Learning step-level verifiers from solver labels, and using them to guide LLM planners**
+**Training a small step-level verifier from exact solver labels, and using it to pick better plans from an LLM planner**
 
 CSI-4130/5130 Artificial Intelligence, Course Project (solo)
 Author: Manidip Debnath (manidipdeb@oakland.edu)
 
-> Status: initial proposal (October 2026). This README will be updated with results, run instructions, and the video link before the final submission.
+Final report: [`report/report.pdf`](report/report.pdf) · Demo video: _link to be added_
 
-## Problem Statement
+## Problem
 
-Large language models often produce plans that look plausible but break a rule partway through, such as picking up a block that has another block on top of it. Process reward models (PRMs), which score each reasoning step rather than only the final answer, can help, but they normally require expensive human step-level labels.
+Language models often write plans that look right but break a rule at some step, such as picking up a block that has another block on top of it. Process reward models score each step, but they normally need expensive human step labels. A planning domain is a formal specification, so a simulator and an optimal solver can label every step **exactly and for free**.
 
-Classical planning offers a shortcut. A plan validator and an optimal solver can label every step of a partial plan exactly and for free. This project asks:
+> **Question.** Can a small verifier trained on exact, solver-derived step labels pick better plans than self-consistency, at the same number of sampled plans (the same generated tokens)?
 
-> **Can a small verifier trained on exact, solver-derived step labels guide an LLM planner to produce more valid plans than self-consistency, at equal test-time compute?**
+## Headline result
 
-## Hypotheses
+300 Blocksworld problems (3, 4 and 5 blocks), planner Qwen2.5-7B-Instruct (16 samples per problem), verifier Qwen2.5-0.5B-Instruct with LoRA. 5-fold cross-validation **by problem**, so each problem is scored by a verifier that never trained on it.
 
-- **H1.** A verifier trained on solver labels used for best-of-N and step-level beam search yields higher plan validity than self-consistency at equal compute (generated tokens plus verifier cost).
-- **H2.** Dense process rewards from the exact solver labels make RL fine-tuning of the planner more sample-efficient than outcome-only (valid / invalid) rewards.
-- **H3 (stretch).** A learned verifier generalizes to larger instances and unseen domains, at least partially.
+| N samples | Tokens / problem | Self-consistency | No-state verifier | **LoRA verifier** | LoRA − SC (95% CI) | Oracle |
+|---|---|---|---|---|---|---|
+| 4 | 923 | 8.3% | 14.3% | 16.0% | +7.7 [+4.7, +11.0] | 16.7% |
+| 8 | 1,870 | 11.0% | 17.3% | 22.3% | +11.3 [+7.7, +15.3] | 24.3% |
+| 16 | 3,754 | 13.7% | 16.3% | **27.0%** | **+13.3 [+9.3, +18.0]** | 30.0% |
 
-## Proposed Method
+(Valid plans, % of 300 problems. Oracle = any valid plan among the N samples. Greedy decoding: 8.3%.)
 
-1. **Data generation.** Generate planning problems (PDDL) with `pddl-generators` and solve them optimally with Fast Downward. Collect plans from an LLM planner (valid and invalid), optimal solver plans, and perturbed plans.
-2. **Exact step labels.** For every prefix of every plan, compute with a Python STRIPS simulator and Fast Downward:
-   - *executable*: no precondition has been violated so far
-   - *progress*: whether the step reduced, preserved, or increased the optimal remaining cost h*
-   - *h\**: the optimal remaining cost from the reached state
+![validity vs tokens](report/fig_headline.png)
 
-   Final plan validity is checked with VAL, and the simulator is cross-checked against VAL on a sample.
-3. **Verifier.** Fine-tune a small LLM (0.5B to 1.5B, LoRA) on (problem, partial plan, candidate action) to predict step validity and progress, with an optional h* regression head.
-4. **Verifier-guided planning.** Use a small open LLM (about 3B) as the planner and compare:
-   - greedy decoding
-   - self-consistency (majority vote)
-   - best-of-N with an untrained LLM judge
-   - best-of-N with the trained verifier
-   - step-level beam search with the trained verifier
-   - VAL as an oracle upper bound
-5. **RL with process rewards (planned, scoped to one domain).** Fine-tune the planner with GRPO under three reward variants: outcome-only, exact dense rewards, and learned-verifier dense rewards.
+- The LoRA verifier closes 87–91% of the gap between a random sample and the oracle and beats self-consistency at every N ≥ 2.
+- It needs the world state: a verifier that only sees action-sequence features helps less, and its gain at N=16 (+2.7, CI [−1.3, +6.7]) is not significant.
+- Verifier quality (validation AUROC): LoRA verifier 1.000 for *legal*, 0.980 for *progress*; no-state baseline 0.84 / 0.86.
+- 90% of the planner's plans contain an illegal step and 37% fail at the very first action; the most common error is acting on a block that is not clear (44%). See the report, Section 5.5.
+- The simulator agrees with the VAL validator on 1800/1800 test plans.
 
-## Evaluation
+Full tables: [`results/crossval_tables.md`](results/crossval_tables.md), [`results/baselines_Qwen2.5-7B-Instruct_state.md`](results/baselines_Qwen2.5-7B-Instruct_state.md).
 
-- **Metrics:** plan validity (VAL), optimality gap vs. the solver, verifier AUROC and calibration.
-- **Headline figure:** plan validity vs. test-time compute (generated tokens plus verifier cost), one curve per method.
-- **Generalization:** larger instance sizes, unseen domains, and obfuscated (PlanBench "Mystery"-style) domains.
-- **Rigor:** multiple seeds with bootstrap confidence intervals.
-- **Qualitative:** a taxonomy of failure cases with concrete examples (verifier accepts a bad step, rejects a good one).
+## Method in one paragraph
 
-## Data Sources
+Problems are generated in PDDL and solved optimally with Fast Downward. The LLM writes plans (it is prompted to track the towers after each action). A Python STRIPS simulator walks each plan and labels every step **legal** (preconditions hold) and **progress** (legal and the exact optimal cost-to-go strictly decreases, computed by BFS over all reachable states). A plan is cut at its first illegal step. The verifier reads *problem + steps so far + the step to judge* and predicts both labels. A plan's score is the sum of log P(legal) over its steps; best-of-N returns the highest-scoring plan among the first N samples. Splits are by problem, never by sample.
 
-- Synthetic planning problems from [`pddl-generators`](https://github.com/AI-Planning/pddl-generators) (Blocksworld, Logistics, Gripper for training; held-out domains such as Depots, Rovers, or Ferry for out-of-distribution tests).
-- Labels computed by this project's pipeline using Fast Downward and VAL.
-- PlanBench for reference on LLM planning evaluation and obfuscated domains.
+## What was *not* done
 
-No human-labeled or private data is used.
+Step-level beam search with the verifier, RL fine-tuning with process rewards (GRPO), and other planning domains were part of the original proposal and are **not implemented**. The report lists them as future work. The verifier only reranks finished plans.
 
-## Tools and Compute
-
-Python, PyTorch, Hugging Face Transformers, PEFT/LoRA, TRL or Unsloth, Fast Downward, VAL. Training runs on Google Colab / Kaggle GPUs.
-
-## Timeline
-
-| Dates | Milestone |
-|---|---|
-| Oct 18-26 | Repo setup, tool installation, Blocksworld generator |
-| Oct 26-Nov 1 | Planner baselines (greedy, self-consistency) |
-| Nov 2-8 | STRIPS simulator and label pipeline |
-| Nov 9-13 | Verifier training and verifier-only evaluation |
-| Nov 14-18 | Verifier-guided search and headline plot |
-| Nov 16-25 | RL with process rewards, generalization tests, ablations |
-| Nov 24-29 | Report, demo, and video |
-| Nov 30 | Final submission |
-
-## Repository Structure (planned)
+## Repository structure
 
 ```
-data/        problem generators, labeled prefixes, data cards
-planners/    LLM planning code and prompts
-verifier/    verifier training and inference
-search/      best-of-N, beam search
-eval/        metrics and plotting
-notebooks/   Colab entry points
-report/      final report (PDF)
+data/        problem generator (gen_blocksworld.py), optimal solver wrapper, PDDL domain
+planners/    STRIPS simulator, prompts, LLM backend, sampling script (run_baselines.py)
+verifier/    exact h* (exact_h.py), step labels (make_labels.py), no-state baseline,
+             LoRA verifier (train_verifier.py), best-of-N eval (rerank_eval.py), cross-validation (crossval.py)
+eval/        baseline summary table, simulator-vs-VAL check
+notebooks/   03_full_pipeline_lab_gpu.ipynb runs everything end to end (older 01/02 are the first Colab versions)
+results/     result tables and the planner samples used in the report (runs/)
+report/      final report (PDF + LaTeX source), headline figure
+docs/        working notes
 ```
 
-## Results So Far (Phase 2: planner baselines)
+## How to run
 
-Planner: Qwen2.5-7B-Instruct (4-bit), 60 Blocksworld problems (3, 4 and 5 blocks), 16 samples per problem, every plan checked with the Python STRIPS simulator (validated against VAL). The prompt asks the model to write the towers after each action ("state" style) before giving the final plan.
+Needs Python 3.11+, a CUDA GPU (about 20 GB for the 7B planner in fp16; the 0.5B verifier needs far less), and for the exact-solver step a C++ compiler and CMake. On an RTX 50-series / Blackwell card install PyTorch built for CUDA 12.8.
 
-| Method | Validity | Tokens / problem |
-|---|---|---|
-| Greedy | 6.7% | 209 |
-| Self-consistency, N=16 | 11.7% | 3,343 |
-| Oracle best-of-16 (ceiling for any verifier) | 28.3% | 3,343 |
+```bash
+git clone https://github.com/Manidip-Debnath/llm-planning-process-verifier
+cd llm-planning-process-verifier
+python3 -m venv venv && source venv/bin/activate
+pip install torch --index-url https://download.pytorch.org/whl/cu128   # pick the build for your GPU
+pip install transformers accelerate peft scikit-learn
+```
 
-By size, oracle best-of-16 reaches 60% on 3-block problems while the average single sample is valid 20.9% of the time, so a verifier has room to help. 5-block problems are almost never solved. Full tables are in `results/`.
+**Everything from scratch (about 1 hour on one large GPU):** open `notebooks/03_full_pipeline_lab_gpu.ipynb` and run the cells top to bottom. It generates the problems, builds Fast Downward and VAL, samples the planner (three parallel jobs), labels the steps, trains both verifiers, and runs the evaluation.
 
-## How to Run
+**Without a planner GPU:** the planner samples used in the report are in `results/runs/`. Start from the labeling step:
 
-_To be added with the final submission._
+```bash
+RUN=results/runs/Qwen2.5-7B-Instruct_state.jsonl
+python data/gen_blocksworld.py --sizes 3 4 5 --count 100 --seed 0 --out data/blocksworld/problems
+python verifier/make_labels.py --runs $RUN --problems data/blocksworld/problems --out data/labeled
+python verifier/baseline_features.py --labeled data/labeled --out data/verifier_baseline
+python verifier/train_verifier.py --labeled data/labeled --problems data/blocksworld/problems \
+    --model Qwen/Qwen2.5-0.5B-Instruct --out checkpoints/verifier --epochs 2 --batch 32
+python verifier/rerank_eval.py --runs $RUN --scorer neural --model checkpoints/verifier --split test
+python verifier/crossval.py --runs $RUN --scorer neural --out results/cv_neural.json     # 5-fold cross-validation
+python verifier/crossval.py --runs $RUN --scorer feature --out results/cv_feature.json
+```
 
-## Demo Video
+Sampling the planner yourself: `python planners/run_baselines.py --backend hf --model Qwen/Qwen2.5-7B-Instruct --style state --max-new-tokens 450 --problems data/blocksworld/problems --n-samples 16 --out data/runs/part.jsonl`.
 
-_Link to be added._
+## Citations and acknowledgements
 
-## Citations and Acknowledgements
+Tools and models:
+- Helmert, M. (2006). The Fast Downward Planning System. *JAIR*.
+- Howey, R., Long, D., and Fox, M. (2004). VAL: Automatic plan validation, continuous effects and mixed initiative planning using PDDL. *ICTAI*.
+- Hu, E. et al. (2022). LoRA: Low-Rank Adaptation of Large Language Models. *ICLR*.
+- Qwen team (2024). Qwen2.5 Technical Report. Models: Qwen2.5-7B-Instruct (planner) and Qwen2.5-0.5B-Instruct (verifier base).
+- Hugging Face Transformers, PEFT, PyTorch, scikit-learn, matplotlib.
 
-Tools and libraries:
-- Helmert, M. (2006). The Fast Downward Planning System. *Journal of Artificial Intelligence Research*.
-- Howey, R., Long, D., and Fox, M. (2004). VAL: Automatic Plan Validation, Continuous Effects and Mixed Initiative Planning Using PDDL. *ICTAI*.
-- Seipp, J., Torralba, A., and Hoffmann, J. PDDL generators (`pddl-generators`).
+Papers that motivate the work (full list in the report):
+- Lightman et al. (2023). Let's Verify Step by Step. · Uesato et al. (2022). Solving math word problems with process- and outcome-based feedback. · Wang, P. et al. (2024). Math-Shepherd.
+- Wang, X. et al. (2023). Self-Consistency Improves Chain of Thought Reasoning in Language Models.
+- Snell et al. (2024). Scaling LLM Test-Time Compute Optimally.
+- Valmeekam et al. (2023). PlanBench; and On the Planning Abilities of Large Language Models. · Kambhampati et al. (2024). LLMs Can't Plan, But Can Help Planning in LLM-Modulo Frameworks.
 
-Papers that motivate this work:
-- Lightman, H. et al. (2023). Let's Verify Step by Step.
-- Wang, X. et al. (2022). Self-Consistency Improves Chain of Thought Reasoning in Language Models.
-- Valmeekam, K. et al. (2022). PlanBench: An Extensible Benchmark for Evaluating Large Language Models on Planning and Reasoning about Change.
-- Shao, Z. et al. (2024). DeepSeekMath (introduces GRPO).
-
-Open-source models and libraries (Qwen, Hugging Face Transformers, PEFT, TRL, Unsloth) will be listed with versions and licenses as they are used. Any code adapted from other sources will be attributed in the source files and here.
+The simulator, labeling pipeline, verifier training and evaluation code are my own. Early development ran on a free Google Colab T4; all reported results come from a complete rerun on a lab workstation (NVIDIA RTX PRO 6000). AI assistants were used for code and writing help; I checked the results and claims myself.
