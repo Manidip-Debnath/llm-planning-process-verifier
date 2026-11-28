@@ -30,8 +30,10 @@ Language models often write plans that look right but break a rule at some step,
 - The LoRA verifier closes 87–91% of the gap between a random sample and the oracle and beats self-consistency at every N ≥ 2.
 - It needs the world state: a verifier that only sees action-sequence features helps less, and its gain at N=16 (+2.7, CI [−1.3, +6.7]) is not significant.
 - Unseen size: trained on 3- and 4-block problems only, tested on 100 held-out 5-block problems, the verifier gets 7.0% vs 4.0% for self-consistency at N=16 (+3.0, CI [0.0, +7.0]; 3 wins, 0 losses). Few 5-block problems are solvable at all, so this is weak evidence.
+- Robustness: 21 of the 300 problems repeat another problem's start and goal. With folds grouped by problem identity the result is unchanged (27.3% vs 13.7% for self-consistency at N=16, +13.7, CI [+9.3, +17.7]).
+- Step labels matter: the same verifier trained only on final plan validity (one label per plan) reaches 19.7% at N=16, versus 27.0% with step labels (self-consistency 13.7%).
 - Verifier quality (validation AUROC): LoRA verifier 1.000 for *legal*, 0.980 for *progress*; no-state baseline 0.84 / 0.86.
-- 90% of the planner's plans contain an illegal step and 37% fail at the very first action; the most common error is acting on a block that is not clear (44%). See the report, Section 5.5.
+- 90% of the planner's plans contain an illegal step and 37% fail at the very first action; the most common error is acting on a block that is not clear (44%). See the report, Section 5.6.
 - The simulator agrees with the VAL validator on 1800/1800 test plans.
 
 Full tables: [`results/crossval_tables.md`](results/crossval_tables.md), [`results/baselines_Qwen2.5-7B-Instruct_state.md`](results/baselines_Qwen2.5-7B-Instruct_state.md).
