@@ -27,6 +27,7 @@ from baseline_features import FeatureScorer  # noqa: F401  (needed to unpickle)
 AGGS = {
     "legal_sum":     lambda pl, pp: sum(math.log(max(x, 1e-6)) for x in pl),
     "legal_min":     lambda pl, pp: min(pl) if pl else -1.0,
+    "legal_last":    lambda pl, pp: math.log(max(pl[-1], 1e-6)) if pl else -1e9,
     "legal+prog":    lambda pl, pp: sum(math.log(max(a, 1e-6)) + math.log(max(b, 1e-6)) for a, b in zip(pl, pp)),
 }
 

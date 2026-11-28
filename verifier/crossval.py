@@ -15,6 +15,7 @@ import argparse
 import hashlib
 import json
 import pickle
+import re
 import random
 import subprocess
 import sys
@@ -32,18 +33,30 @@ def fold_of(pid, k, salt="cv-v1"):
     return int(hashlib.sha256((salt + pid).encode()).hexdigest()[:8], 16) % k
 
 
-def make_folds(ids_by_size, k, train_sizes, test_sizes):
+def problem_key(problems_dir, pid):
+    """Identity of a problem = its initial state + goal (object names included)."""
+    text = (Path(problems_dir) / f"{pid}.pddl").read_text()
+    init = text.split(":init")[1].split(":goal")[0]
+    goal = text.split(":goal")[1]
+    facts = lambda t: sorted(re.findall(r"\(\s*(?:on-table \w+|on \w+ \w+|clear \w+|arm-empty)\s*\)", t))
+    objs = re.search(r":objects([^)]*)\)", text).group(1).split()
+    return hashlib.sha256(repr((sorted(objs), facts(init), facts(goal))).encode()).hexdigest()[:16]
+
+
+def make_folds(ids_by_size, k, train_sizes, test_sizes, key=lambda i: i):
+    """Folds are assigned by key(problem), so problems with an identical (init, goal) share a fold."""
+    fold_of_ = lambda i, kk, salt="cv-v1": fold_of(key(i), kk, salt)
     all_ids = sorted(i for v in ids_by_size.values() for i in v)
     if test_sizes:
         tr = [i for s in train_sizes for i in ids_by_size[s]]
         te = [i for s in test_sizes for i in ids_by_size[s]]
-        val = {i for i in tr if fold_of(i, 7, "val-v1") == 0}
+        val = {i for i in tr if fold_of_(i, 7, "val-v1") == 0}
         return [("gen", [i for i in tr if i not in val], sorted(val), te)]
     out = []
     for f in range(k):
-        te = [i for i in all_ids if fold_of(i, k) == f]
-        va = [i for i in all_ids if fold_of(i, k) == (f + 1) % k]
-        tr = [i for i in all_ids if fold_of(i, k) not in (f, (f + 1) % k)]
+        te = [i for i in all_ids if fold_of_(i, k) == f]
+        va = [i for i in all_ids if fold_of_(i, k) == (f + 1) % k]
+        tr = [i for i in all_ids if fold_of_(i, k) not in (f, (f + 1) % k)]
         out.append((f"fold{f}", tr, va, te))
     return out
 
@@ -109,6 +122,10 @@ def main():
     ap.add_argument("--model", default="Qwen/Qwen2.5-0.5B-Instruct")
     ap.add_argument("--epochs", type=int, default=2)
     ap.add_argument("--batch", type=int, default=32)
+    ap.add_argument("--label-mode", choices=["process", "outcome"], default="process",
+                    help="outcome = train the verifier on final plan validity only (ablation of step labels)")
+    ap.add_argument("--dedup", action="store_true",
+                    help="group folds by problem identity so identical (init, goal) problems never straddle train/test")
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args()
 
@@ -121,7 +138,8 @@ def main():
     here = Path(__file__).resolve().parent
 
     pooled, aucs = {}, {}
-    for name, tr, va, te in make_folds(ids_by_size, args.folds, args.train_sizes, args.test_sizes):
+    for name, tr, va, te in make_folds(ids_by_size, args.folds, args.train_sizes, args.test_sizes,
+                                         (lambda i: problem_key(args.problems, i)) if args.dedup else (lambda i: i)):
         d = args.workdir / name
         d.mkdir(parents=True, exist_ok=True)
         for split, ids in (("train", tr), ("val", va), ("test", te)):
@@ -132,7 +150,7 @@ def main():
         else:
             subprocess.run([sys.executable, str(here / "train_verifier.py"), "--labeled", str(d), "--problems", str(args.problems),
                             "--model", args.model, "--out", str(d / "model"), "--epochs", str(args.epochs),
-                            "--batch", str(args.batch)], check=True)
+                            "--batch", str(args.batch), "--label-mode", args.label_mode], check=True)
             model_path = d / "model"
         scorer = load_scorer(args.scorer, model_path, args.problems)
         res = eval_problems(scorer, [by_id[i] for i in te], args.ns)

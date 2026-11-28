@@ -72,6 +72,9 @@ def main():
     ap.add_argument("--max-len", type=int, default=384)
     ap.add_argument("--lora-r", type=int, default=16)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--label-mode", choices=["process", "outcome"], default="process",
+                    help="process: step labels legal/progress (default). outcome: every step of a plan gets the "
+                         "plan's final validity (outcome supervision, the ablation of step-level labels)")
     args = ap.parse_args()
 
     import torch
@@ -80,6 +83,9 @@ def main():
     torch.manual_seed(args.seed)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     train, val = read_jsonl(args.labeled / "train.jsonl"), read_jsonl(args.labeled / "val.jsonl")
+    if args.label_mode == "outcome":
+        relabel = lambda rows: [{**r, "legal": r["plan_valid"], "progress": r["plan_valid"]} for r in rows]
+        train, val = relabel(train), relabel(val)
     mk = lambda rows: [verifier_text(args.problems, r["id"], r["prefix"], r["action"]) for r in rows]
     t_train, t_val = mk(train), mk(val)
 
