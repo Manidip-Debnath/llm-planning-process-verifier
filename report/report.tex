@@ -1,0 +1,207 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx,booktabs,amsmath,hyperref,xcolor,tikz,listings,microtype,caption,float}
+\usetikzlibrary{positioning,arrows.meta}
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=blue!50!black,urlcolor=blue!50!black}
+\captionsetup{font=small,labelfont=bf}
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,frame=single,xleftmargin=2pt,xrightmargin=2pt}
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+\title{\vspace{-1em}Free Process Supervision for LLM Planning:\\Training a Small Step Verifier from Exact Solver Labels}
+\author{Manidip Debnath\\CSI 4130/5130 Artificial Intelligence, Course Project\\\small Code: \url{https://github.com/Manidip-Debnath/llm-planning-process-verifier}}
+\date{November 30, 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Language models often write plans that look reasonable but break a rule at some step. Process reward models (PRMs) can catch such errors, but they usually need expensive human or model-generated step labels. Planning has a shortcut: the domain definition itself is a perfect judge. I build an exact STRIPS simulator (it agrees with the VAL validator on 1800/1800 test cases) and an exact optimal cost-to-go function, and use them to label every step of 5,086 plans written by Qwen2.5-7B-Instruct on 300 Blocksworld problems (3--5 blocks). The labels are free, exact, and come at no human cost: \emph{legal} (the step is executable) and \emph{progress} (the step gets strictly closer to the goal). A 0.5B-parameter model with LoRA, trained on these labels, then picks the best of $N$ sampled plans. At $N{=}16$ (3,754 generated tokens per problem) it solves 27.0\% of held-out problems with 5-fold cross-validation, versus 13.7\% for self-consistency at the same sampling budget (+13.3 points, 95\% CI [+9.3, +18.0]) and 30.0\% for an oracle that succeeds whenever any of the 16 samples is valid. A verifier that sees only action names, with no state, helps much less and not significantly at $N{=}16$. The results show that solver-derived step labels are enough to train a verifier that recovers most of the gap between random and oracle selection; they do not show that the verifier helps in other domains or guides generation, which I leave open.
+\end{abstract}
+
+\section{Introduction}
+Large language models (LLMs) are weak planners. On Blocksworld problems with only three to five blocks, the 7B-parameter model used here produces a valid plan for 8.3\% of problems with greedy decoding. When it fails, it rarely fails at the end. In my data 90\% of sampled plans contain an illegal step, and 37\% fail already at the \emph{first} action (Section~\ref{sec:analysis}).
+
+A standard fix is to sample many plans and choose among them. Self-consistency~\cite{wang2023sc} picks the most common answer, which helps when errors are random but not when the same mistake is the most likely one. A verifier that scores each step can do better; this is the idea behind process reward models~\cite{lightman2023verify,uesato2022process}. The obstacle is labels: step-level labels normally come from human annotators~\cite{lightman2023verify} or from many rollouts per step~\cite{wang2024mathshepherd}.
+
+Classical planning removes this obstacle. A planning domain is a formal specification, so a simulator can say exactly whether a step is legal, and a solver can say exactly how far a state is from the goal. I use these as \textbf{free, exact process supervision}.
+
+\paragraph{Contributions.}
+\begin{itemize}\setlength\itemsep{0pt}
+\item An exact step-labeling pipeline for Blocksworld: a STRIPS simulator checked against VAL (1800/1800 agreement) and an exact optimal cost-to-go $h^*$ computed by breadth-first search over all reachable states, giving \emph{legal} and \emph{progress} labels for every step.
+\item A small LoRA verifier (0.5B parameters) trained on those labels, with a no-state baseline that isolates how much the verifier needs to see the world state.
+\item A matched-sampling comparison against self-consistency on 300 problems, with 5-fold cross-validation over problems and paired bootstrap confidence intervals, plus a failure analysis of 14,292 labeled steps.
+\end{itemize}
+
+\section{Related Work}
+\textbf{Process supervision and verifiers.} Cobbe et al.~\cite{cobbe2021verifiers} trained outcome verifiers to rerank sampled math solutions. Uesato et al.~\cite{uesato2022process} and Lightman et al.~\cite{lightman2023verify} showed that step-level (process) labels beat outcome labels; Lightman et al.\ used human annotators. Math-Shepherd~\cite{wang2024mathshepherd} replaced humans with Monte-Carlo rollouts, which still costs many model calls per step. Here the label comes from a deterministic simulator and a solver, so it is exact and needs no rollouts. \textbf{Test-time compute.} Self-consistency~\cite{wang2023sc} and best-of-$N$ with a verifier are the two baselines used in the compute-scaling literature~\cite{snell2024scaling}. I compare them at the same number of sampled plans. \textbf{LLM planning.} PlanBench~\cite{valmeekam2023planbench} and the critical investigation by Valmeekam et al.~\cite{valmeekam2023critical} document that LLMs plan poorly even on Blocksworld, and Kambhampati et al.~\cite{kambhampati2024llmmodulo} argue for pairing LLMs with external verifiers (``LLM-Modulo''). My work is a trained, step-level version of that idea: a learned verifier whose training data comes from the external verifier. \textbf{Tools.} Fast Downward~\cite{helmert2006fd} and VAL~\cite{howey2004val} are the standard planner and validator; LoRA~\cite{hu2022lora} makes the verifier cheap to train.
+
+\section{Data}
+\paragraph{Problems.} I generate 300 Blocksworld problems (100 each with 3, 4, and 5 blocks; fixed seed) in PDDL with the standard four-operator domain (\texttt{pick-up}, \texttt{put-down}, \texttt{stack}, \texttt{unstack}). 6-block problems were never solved by the planner, so I excluded them. Fast Downward gives an optimal plan for every problem. The 5-block state space has 866 reachable states, small enough for exact search.
+
+\paragraph{Plans.} For each problem, Qwen2.5-7B-Instruct~\cite{qwen2024} (fp16) is prompted with the rules, one worked example, and an instruction to write the tower configuration after every action (a ``state-tracking'' prompt). I collect one greedy plan and 16 samples (temperature 0.8, top-$p$ 0.95, at most 450 new tokens). That gives 5,100 plans; 14 of them contain no parseable action and are dropped, leaving 5,086 plans and 344 valid ones (6.8\%).
+
+\paragraph{Step labels.} Each plan is walked step by step in the simulator, and each step gets:
+\begin{itemize}\setlength\itemsep{0pt}
+\item \textbf{legal}: the step's preconditions hold in the current state;
+\item \textbf{progress}: the step is legal and $h^*(s')<h^*(s)$, where $h^*$ is the exact optimal number of actions to the goal. With unit costs this is the same as being on some optimal plan, so \emph{progress} equals \emph{optimal} in my data;
+\item \textbf{plan\_valid}: the whole plan reaches the goal.
+\end{itemize}
+A plan is cut at its first illegal step, because the state afterwards is undefined; that step stays as a negative example. The result is 14,292 labeled steps (67--71\% legal, about 50.5\% progress). \textbf{Splits are by problem}, never by sample: 214/44/42 problems for train/validation/test (a hash of the problem id), so a test problem never appears in training with a different sample. The held-out evaluation in Section~\ref{sec:cv} uses 5-fold cross-validation by problem on all 300.
+
+\paragraph{Simulator check.} For every problem I build six kinds of test plans (the optimal plan, a dropped step, an inserted step, a swapped pair, a truncated plan, and a wrong object), 1,800 in all, and compare my simulator's verdict with VAL's. They agree on all 1,800 (100\%).
+
+\section{Methods}
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=4mm,
+ b/.style={draw,rounded corners=2pt,align=center,font=\footnotesize,minimum height=9mm,inner sep=3pt,fill=blue!6},
+ g/.style={draw,rounded corners=2pt,align=center,font=\footnotesize,minimum height=9mm,inner sep=3pt,fill=green!10},
+ ar/.style={-{Stealth[length=2mm]}}]
+\node[b](p){Problems\\(PDDL)};
+\node[b,right=of p](l){7B planner\\$N$ plans};
+\node[g,right=of l](s){Exact simulator\\+ BFS $h^*$};
+\node[g,right=of s](v){Step labels:\\legal, progress};
+\node[b,right=of v](t){Train 0.5B\\LoRA verifier};
+\node[b,right=of t](r){Pick best\\of $N$};
+\draw[ar](p)--(l);\draw[ar](l)--(s);\draw[ar](s)--(v);\draw[ar](v)--(t);\draw[ar](t)--(r);
+\end{tikzpicture}
+\caption{Pipeline. Green boxes are the free, exact supervision: no human or model labeling is needed.}\label{fig:pipe}
+\end{figure}
+
+\paragraph{Verifier.} Input is the problem description, the steps so far, and the step to judge, as plain text. The model is Qwen2.5-0.5B-Instruct with a sequence-classification head that outputs two logits, $P(\text{legal})$ and $P(\text{progress})$, trained with binary cross-entropy against the two labels. LoRA ($r{=}16$, $\alpha{=}32$, dropout 0.05) is applied to all attention and MLP projections, with the head trained fully: 8.8M trainable of 503M parameters (1.75\%). Training uses AdamW (lr $2\times10^{-4}$, 20 warm-up steps then linear decay), batch size 32, two epochs, and the checkpoint with the best validation AUROC is kept. One run takes about 100 seconds on an RTX PRO 6000.
+
+\paragraph{No-state baseline.} To test whether the verifier really needs the world state, a gradient-boosted classifier sees only simple features of the action sequence (the action type, the step index, the previous action type, whether the block was used before, and the number of distinct blocks used so far), and neither the world state nor the problem text.
+
+\paragraph{Selecting a plan.} The score of a plan is the sum of $\log P(\text{legal})$ over its steps (\texttt{legal\_sum}); I also report the minimum step probability (\texttt{legal\_min}) and the sum of log legal and log progress probabilities (\texttt{legal+prog}). Best-of-$N$ takes the first $N$ of the 16 samples and returns the highest-scoring plan. Baselines: \textbf{random} (a random sample; its expected accuracy is the average sample validity), \textbf{self-consistency} (majority vote on the plan text), and the \textbf{oracle} (any valid plan among the $N$, an upper bound for any selector).
+
+\paragraph{Compute accounting.} I count generated tokens of the $N$ sampled plans. This number is the same for self-consistency, random, and every verifier method, so the comparison is at equal sampling cost. The verifier's own cost is extra and is discussed in Section~\ref{sec:limits}.
+
+\section{Experiments and Results}
+\subsection{The planner is weak, but a valid plan is often in the samples}
+Table~\ref{tab:planner} shows the planner alone. Greedy decoding solves 8.3\%, and self-consistency reaches only 13.7\% at $N{=}16$. The oracle ceiling is 30.0\%, so for more than half of the solvable problems a correct plan exists among the 16 samples but the majority vote does not find it. Problem size matters a lot: the oracle solves 54\% of 3-block, 28\% of 4-block, and only 8\% of 5-block problems.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{rrrrr}\toprule
+$N$ & Tokens/problem & Avg.\ sample & Self-consistency & Oracle\\\midrule
+1 & 232 & 7.3\% & 7.3\% & 7.3\%\\
+2 & 462 & 7.2\% & 7.3\% & 11.3\%\\
+4 & 923 & 6.8\% & 8.3\% & 16.7\%\\
+8 & 1,870 & 6.7\% & 11.0\% & 24.3\%\\
+16 & 3,754 & 6.6\% & 13.7\% & 30.0\%\\\bottomrule
+\end{tabular}
+\caption{Planner validity on all 300 problems (greedy: 8.3\%, 235 tokens). Self-consistency barely beats a random sample until $N{\ge}8$.}\label{tab:planner}
+\end{table}
+
+\subsection{Verifier quality}
+On the held-out validation problems the LoRA verifier reaches AUROC 1.000 for \emph{legal} and 0.980 for \emph{progress}. The no-state baseline reaches 0.84 and 0.86 on validation (0.82 and 0.86 on test). Legality is a deterministic function of the problem and the prefix, so a verifier that can read the prefix can learn to track the state; progress requires knowing the distance to the goal, which is harder, and this shows in the lower AUROC. Across the five cross-validation folds the validation AUROC stays at 0.998--1.000 (legal) and 0.956--0.980 (progress).
+
+\subsection{Best-of-$N$ versus self-consistency}\label{sec:cv}
+Figure~\ref{fig:head} and Table~\ref{tab:main} are the main result: 5-fold cross-validation over problems, so every one of the 300 problems is judged by a verifier that never trained on it, at the same sampled plans for all methods.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.78\linewidth]{fig_headline.pdf}
+\caption{Valid plans versus generated tokens (300 problems, 5-fold cross-validation). At equal sampling cost the LoRA verifier is far above self-consistency and close to the oracle ceiling; the no-state verifier helps less and flattens at $N{=}16$.}\label{fig:head}
+\end{figure}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{rrrrrr}\toprule
+$N$ & SC & No-state & LoRA (\texttt{legal\_sum}) & LoRA $-$ SC [95\% CI] & W/L\\\midrule
+2 & 7.3\% & 10.7\% & 11.0\% & +3.7 [+1.7, +6.0] & 11/0\\
+4 & 8.3\% & 14.3\% & 16.0\% & +7.7 [+4.7, +11.0] & 24/1\\
+8 & 11.0\% & 17.3\% & 22.3\% & +11.3 [+7.7, +15.3] & 36/2\\
+16 & 13.7\% & 16.3\% & 27.0\% & +13.3 [+9.3, +18.0] & 44/4\\\bottomrule
+\end{tabular}
+\caption{Valid-plan rate on 300 problems. CI is a paired bootstrap over problems (2,000 resamples); W/L counts problems where the verifier's pick is valid and SC's is not, and the reverse. Other scores at $N{=}16$: \texttt{legal\_min} 28.0\%, \texttt{legal+prog} 26.7\%; oracle 30.0\%. No-state minus SC at $N{=}16$: +2.7 [$-$1.3, +6.7].}\label{tab:main}
+\end{table}
+
+Three things stand out. First, the LoRA verifier's gain over self-consistency grows with $N$ and is clearly significant at every $N\ge2$; at $N{=}16$ it wins on 44 problems and loses on 4. Second, the verifier closes most of the gap to the oracle: with \texttt{legal\_sum} it gets 87\% of the way from random selection (6.6\%) to the oracle (30.0\%), and \texttt{legal\_min} gets 91\%. The three scoring rules differ by about one point, so the choice of aggregation matters little. Third, the state matters. The no-state baseline is close to the LoRA verifier for $N\le4$ (within 1.7 points) and then falls behind; at $N{=}16$ its advantage over self-consistency is +2.7 points and its confidence interval includes zero. Judging legality needs the world state, which the baseline cannot see.
+
+\paragraph{A warning about small test sets.} On the single 42-problem test split used earlier in the project, the no-state baseline reached 21.4\% at $N{=}16$ versus 11.9\% for self-consistency, a much bigger gap than the cross-validated +2.7. With 42 problems one solved problem is worth 2.4 points, so the cross-validated numbers are the ones to trust.
+
+\subsection{Generalization to an unseen problem size}
+To test transfer beyond problem sizes seen in training, I train the verifier only on 3- and 4-block problems and evaluate on the 100 held-out 5-block problems (Table~\ref{tab:gen}).
+\begin{table}[h]\centering\small
+\begin{tabular}{rrrrrr}
+\toprule
+$N$ & tokens & SC & LoRA \texttt{legal\_sum} & oracle & diff vs SC [95\% CI]\\
+\midrule
+4 & 1242 & 3.0\% & 5.0\% & 5.0\% & +2.0 [0.0, +5.0]\\
+8 & 2511 & 3.0\% & 7.0\% & 7.0\% & +4.0 [+1.0, +8.0]\\
+16 & 5039 & 4.0\% & 7.0\% & 8.0\% & +3.0 [0.0, +7.0]\\
+\bottomrule
+\end{tabular}
+\caption{Train on 3- and 4-block problems, test on unseen 5-block problems (100 problems). At $N{\le}2$ all methods tie at 3.0\%.}\label{tab:gen}
+\end{table}
+The verifier never loses to self-consistency (3 wins, 0 losses at $N{=}16$) and reaches 7.0\% against 4.0\%, close to the oracle ceiling of 8.0\%. But the evidence is weak: 5-block problems are rarely solved at all, so the gaps amount to 2--4 problems, and the interval at $N{=}16$ touches zero. I read this as consistent with transfer to larger problems, not as proof of it.
+
+\subsection{Failure analysis}\label{sec:analysis}
+Of the 5,086 labeled plans, 4,570 (90\%) contain an illegal step, 172 (3\%) are legal but do not reach the goal, and 344 (7\%) are valid. Because plans are cut at the first illegal step, each illegal step is a distinct plan's first mistake. Table~\ref{tab:fail} shows what the mistakes are.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lrr}\toprule
+First illegal step violates & Count & Share\\\midrule
+block must be clear (\texttt{clear}) & 2,010 & 44\%\\
+arm must be holding the block (\texttt{holding}) & 965 & 21\%\\
+\texttt{unstack} target is not on the stated block (\texttt{on}) & 609 & 13\%\\
+\texttt{pick-up} target is not on the table (\texttt{on-table}) & 600 & 13\%\\
+arm must be empty (\texttt{arm-empty}) & 221 & 5\%\\
+malformed action (wrong argument count, unknown object) & 154 & 3\%\\\bottomrule
+\end{tabular}
+\caption{Why plans fail, from 4,570 illegal first steps. The model mostly forgets which blocks are covered and which are in the hand.}\label{tab:fail}
+\end{table}
+
+\emph{Where in the plan?} 1,879 plans (37\% of all plans) fail at the very first action. Step 0 is legal for only 63\% of plans. Among plans that survive to a later step, odd-numbered steps (the stack or put-down that finishes a pick-up/unstack pair) are legal about 80\% of the time, while even-numbered steps (a new pick-up or unstack, which needs the right block to be clear and the arm empty) are legal only 24--66\% of the time, and less the later they occur. Among legal steps, 74\% make progress.
+
+\paragraph{Three real examples (test split).} In each case the majority-vote plan is invalid, yet the 16 samples contain a valid plan.
+\begin{lstlisting}
+b4_0010  majority plan (4 of 16 samples):
+  (pick-up b1) (stack b1 b4) (pick-up b2) (stack b2 b3)
+  (pick-up b4) <- illegal: b4 is no longer clear (b1 sits on it)
+valid sample:  (pick-up b1) (stack b1 b4) (pick-up b2) (stack b2 b3)
+
+b4_0072  majority plan (5 of 16 samples):
+  (pick-up b1) (stack b1 b2) (pick-up b3) (stack b3 b4)
+  (pick-up b1) <- illegal: b1 is already on b2, not on the table
+valid sample:  the first four steps of the same plan
+
+b4_0006  majority plan (4 of 16 samples):
+  (unstack b1 b2) (put-down b1) (unstack b2 b4) (put-down b2)
+  (unstack b3 b3) <- illegal: b3 is not on b3 (hallucinated object relation)
+valid sample:  ... (pick-up b3) (put-down b3) (pick-up b1) (put-down b1)
+\end{lstlisting}
+In the first two the model writes a correct plan and then keeps going: the extra step is illegal. A step-level verifier can penalize the illegal last step and prefer the shorter, valid plan, which self-consistency cannot do because it only counts identical plans. (I show the labels for these plans here, not the verifier's scores for them.)
+
+\section{Conclusion}
+\textbf{What worked.} Exact step labels from a simulator and a BFS solver are enough to train a 0.5B-parameter verifier that, at the same number of sampled plans, solves 27.0\% of held-out Blocksworld problems versus 13.7\% for self-consistency (+13.3 points, 95\% CI [+9.3, +18.0]) and recovers 87--91\% of the gap to the oracle. The verifier needs to see the state: a state-blind baseline gains little and not significantly at $N{=}16$. No human labels and no model-generated labels were used.
+
+\textbf{Limitations.}\label{sec:limits}
+\begin{itemize}\setlength\itemsep{0pt}
+\item \emph{One domain, small problems.} All results are on Blocksworld with 3--5 blocks and one planner model. The 3-block state space has only 22 states, so held-out problems often revisit states seen in training; the unseen-size test above is the honest check for this, and nothing here shows transfer to another domain.
+\item \emph{Verifier cost is not in the token count.} I count the generated tokens of the sampled plans. A naive implementation re-reads the full prompt for every step, which by a rough back-of-envelope estimate is a few tenths of the 7B model's generation FLOPs; key-value caching would reduce this. I did not measure wall-clock time.
+\item \emph{Reranking, not guiding.} The verifier picks among finished plans. Using it inside generation (step-level beam search) or as an RL reward would allow the model to improve, not just be filtered; I did not implement either.
+\item \emph{Statistics.} 300 problems and one seed per fold. Confidence intervals come from a paired bootstrap over problems and do not include training randomness.
+\item \emph{Ceiling.} Best-of-$N$ cannot exceed the oracle (30.0\%); most 5-block problems have no valid sample at all.
+\end{itemize}
+\textbf{Future work.} Step-level beam search with the verifier, a GRPO-style reinforcement learning run with the exact reward, other PDDL domains (e.g., logistics) to test transfer, and a cost-aware comparison in wall-clock time.
+
+\section*{Acknowledgements and Citations}
+Models: Qwen2.5-7B-Instruct and Qwen2.5-0.5B-Instruct (Alibaba Qwen team). Software: Fast Downward, VAL, Hugging Face Transformers, PEFT, PyTorch, scikit-learn, matplotlib. The simulator, labeling pipeline, verifier, and evaluation code are my own and are in the repository. I developed phases 1--3 (problem generator, simulator, planner prompts, first planner run in 4-bit) on a free Google Colab T4 GPU. All results in this report come from a complete rerun of every stage, from problem generation to evaluation, on a lab workstation with an NVIDIA RTX PRO 6000 GPU (planner in fp16); I thank the lab for access. AI assistants were used for code and writing help, and I checked the results and claims myself.
+
+\begin{thebibliography}{99}\small
+\bibitem{cobbe2021verifiers} K.~Cobbe et al. Training verifiers to solve math word problems. arXiv:2110.14168, 2021.
+\bibitem{uesato2022process} J.~Uesato et al. Solving math word problems with process- and outcome-based feedback. arXiv:2211.14275, 2022.
+\bibitem{lightman2023verify} H.~Lightman et al. Let's verify step by step. arXiv:2305.20050, 2023.
+\bibitem{wang2024mathshepherd} P.~Wang et al. Math-Shepherd: Verify and reinforce LLMs step-by-step without human annotations. ACL 2024.
+\bibitem{wang2023sc} X.~Wang et al. Self-consistency improves chain of thought reasoning in language models. ICLR 2023.
+\bibitem{snell2024scaling} C.~Snell, J.~Lee, K.~Xu, A.~Kumar. Scaling LLM test-time compute optimally can be more effective than scaling model parameters. arXiv:2408.03314, 2024.
+\bibitem{valmeekam2023planbench} K.~Valmeekam et al. PlanBench: An extensible benchmark for evaluating large language models on planning and reasoning about change. NeurIPS Datasets and Benchmarks, 2023.
+\bibitem{valmeekam2023critical} K.~Valmeekam et al. On the planning abilities of large language models: A critical investigation. NeurIPS 2023.
+\bibitem{kambhampati2024llmmodulo} S.~Kambhampati et al. LLMs can't plan, but can help planning in LLM-Modulo frameworks. ICML 2024.
+\bibitem{helmert2006fd} M.~Helmert. The Fast Downward planning system. JAIR 26, 2006.
+\bibitem{howey2004val} R.~Howey, D.~Long, M.~Fox. VAL: Automatic plan validation, continuous effects and mixed initiative planning using PDDL. ICTAI 2004.
+\bibitem{hu2022lora} E.~Hu et al. LoRA: Low-rank adaptation of large language models. ICLR 2022.
+\bibitem{qwen2024} A.~Yang et al. Qwen2.5 technical report. arXiv:2412.15115, 2024.
+\end{thebibliography}
+\end{document}
