@@ -29,6 +29,7 @@ Language models often write plans that look right but break a rule at some step,
 
 - The LoRA verifier closes 87–91% of the gap between a random sample and the oracle and beats self-consistency at every N ≥ 2.
 - It needs the world state: a verifier that only sees action-sequence features helps less, and its gain at N=16 (+2.7, CI [−1.3, +6.7]) is not significant.
+- Unseen size: trained on 3- and 4-block problems only, tested on 100 held-out 5-block problems, the verifier gets 7.0% vs 4.0% for self-consistency at N=16 (+3.0, CI [0.0, +7.0]; 3 wins, 0 losses). Few 5-block problems are solvable at all, so this is weak evidence.
 - Verifier quality (validation AUROC): LoRA verifier 1.000 for *legal*, 0.980 for *progress*; no-state baseline 0.84 / 0.86.
 - 90% of the planner's plans contain an illegal step and 37% fail at the very first action; the most common error is acting on a block that is not clear (44%). See the report, Section 5.5.
 - The simulator agrees with the VAL validator on 1800/1800 test plans.
