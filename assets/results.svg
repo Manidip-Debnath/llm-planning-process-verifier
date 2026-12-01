@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 540" width="1280" height="540" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>Valid plans (%) at equal sampling cost: LoRA verifier vs self-consistency</title>
+<rect width="1280" height="540" rx="14" fill="#111318"/>
+<text x="40" y="50" font-size="26" font-weight="700" fill="#f2f3f5">Result: valid plans at equal sampling cost</text>
+<text x="40" y="78" font-size="15" fill="#a9afbb">% of 300 problems solved with a valid plan; 5-fold cross-validation by problem.</text>
+<line x1="90" y1="455.0" x2="840" y2="455.0" stroke="#2a2f3a" stroke-width="1.5"/><text x="82" y="460.0" font-size="14" fill="#a9afbb" text-anchor="end">0%</text>
+<line x1="90" y1="359.0" x2="840" y2="359.0" stroke="#2a2f3a" stroke-width="1.5"/><text x="82" y="364.0" font-size="14" fill="#a9afbb" text-anchor="end">10%</text>
+<line x1="90" y1="263.0" x2="840" y2="263.0" stroke="#2a2f3a" stroke-width="1.5"/><text x="82" y="268.0" font-size="14" fill="#a9afbb" text-anchor="end">20%</text>
+<line x1="90" y1="167.0" x2="840" y2="167.0" stroke="#2a2f3a" stroke-width="1.5"/><text x="82" y="172.0" font-size="14" fill="#a9afbb" text-anchor="end">30%</text>
+<rect x="120" width="50" rx="4" fill="#8b93a1" y="455" height="0"><animate attributeName="height" values="0;0;79.68;79.68;0" keyTimes="0;0.025;0.115;.92;1" dur="10s" repeatCount="indefinite"/><animate attributeName="y" values="455;455;375.32;375.32;455" keyTimes="0;0.025;0.115;.92;1" dur="10s" repeatCount="indefinite"/></rect>
+<text x="145" y="367.32" font-size="14" fill="#a9afbb" text-anchor="middle" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.105;0.135;.92;1" dur="10s" repeatCount="indefinite"/>8.3</text>
+<rect x="178" width="50" rx="4" fill="#6c8ebf" y="455" height="0"><animate attributeName="height" values="0;0;137.28;137.28;0" keyTimes="0;0.037;0.127;.92;1" dur="10s" repeatCount="indefinite"/><animate attributeName="y" values="455;455;317.72;317.72;455" keyTimes="0;0.037;0.127;.92;1" dur="10s" repeatCount="indefinite"/></rect>
+<text x="203" y="309.72" font-size="14" fill="#a9afbb" text-anchor="middle" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.117;0.147;.92;1" dur="10s" repeatCount="indefinite"/>14.3</text>
+<rect x="236" width="50" rx="4" fill="#E0B34A" y="455" height="0"><animate attributeName="height" values="0;0;153.6;153.6;0" keyTimes="0;0.049;0.139;.92;1" dur="10s" repeatCount="indefinite"/><animate attributeName="y" values="455;455;301.4;301.4;455" keyTimes="0;0.049;0.139;.92;1" dur="10s" repeatCount="indefinite"/></rect>
+<text x="261" y="325.4" font-size="16" font-weight="700" fill="#0d0f13" text-anchor="middle" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.129;0.159;.92;1" dur="10s" repeatCount="indefinite"/>16.0</text>
+<line x1="112" y1="294.68" x2="296" y2="294.68" stroke="#ffffff" stroke-width="2" stroke-dasharray="6 5" opacity="0"><animate attributeName="opacity" values="0;0;.9;.9;0" keyTimes="0;0.130;0.160;.92;1" dur="10s" repeatCount="indefinite"/></line>
+<text x="204" y="481" font-size="17" font-weight="700" fill="#f2f3f5" text-anchor="middle">N = 4</text>
+<text x="204" y="501" font-size="13" fill="#a9afbb" text-anchor="middle">923 tokens per problem</text>
+<rect x="370" width="50" rx="4" fill="#8b93a1" y="455" height="0"><animate attributeName="height" values="0;0;105.6;105.6;0" keyTimes="0;0.050;0.140;.92;1" dur="10s" repeatCount="indefinite"/><animate attributeName="y" values="455;455;349.4;349.4;455" keyTimes="0;0.050;0.140;.92;1" dur="10s" repeatCount="indefinite"/></rect>
+<text x="395" y="341.4" font-size="14" fill="#a9afbb" text-anchor="middle" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.130;0.160;.92;1" dur="10s" repeatCount="indefinite"/>11.0</text>
+<rect x="428" width="50" rx="4" fill="#6c8ebf" y="455" height="0"><animate attributeName="height" values="0;0;166.08;166.08;0" keyTimes="0;0.062;0.152;.92;1" dur="10s" repeatCount="indefinite"/><animate attributeName="y" values="455;455;288.91999999999996;288.91999999999996;455" keyTimes="0;0.062;0.152;.92;1" dur="10s" repeatCount="indefinite"/></rect>
+<text x="453" y="280.91999999999996" font-size="14" fill="#a9afbb" text-anchor="middle" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.142;0.172;.92;1" dur="10s" repeatCount="indefinite"/>17.3</text>
+<rect x="486" width="50" rx="4" fill="#E0B34A" y="455" height="0"><animate attributeName="height" values="0;0;214.08;214.08;0" keyTimes="0;0.074;0.164;.92;1" dur="10s" repeatCount="indefinite"/><animate attributeName="y" values="455;455;240.92;240.92;455" keyTimes="0;0.074;0.164;.92;1" dur="10s" repeatCount="indefinite"/></rect>
+<text x="511" y="264.91999999999996" font-size="16" font-weight="700" fill="#0d0f13" text-anchor="middle" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.154;0.184;.92;1" dur="10s" repeatCount="indefinite"/>22.3</text>
+<line x1="362" y1="221.72" x2="546" y2="221.72" stroke="#ffffff" stroke-width="2" stroke-dasharray="6 5" opacity="0"><animate attributeName="opacity" values="0;0;.9;.9;0" keyTimes="0;0.155;0.185;.92;1" dur="10s" repeatCount="indefinite"/></line>
+<text x="454" y="481" font-size="17" font-weight="700" fill="#f2f3f5" text-anchor="middle">N = 8</text>
+<text x="454" y="501" font-size="13" fill="#a9afbb" text-anchor="middle">1,870 tokens per problem</text>
+<rect x="620" width="50" rx="4" fill="#8b93a1" y="455" height="0"><animate attributeName="height" values="0;0;131.51999999999998;131.51999999999998;0" keyTimes="0;0.075;0.165;.92;1" dur="10s" repeatCount="indefinite"/><animate attributeName="y" values="455;455;323.48;323.48;455" keyTimes="0;0.075;0.165;.92;1" dur="10s" repeatCount="indefinite"/></rect>
+<text x="645" y="315.48" font-size="14" fill="#a9afbb" text-anchor="middle" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.155;0.185;.92;1" dur="10s" repeatCount="indefinite"/>13.7</text>
+<rect x="678" width="50" rx="4" fill="#6c8ebf" y="455" height="0"><animate attributeName="height" values="0;0;156.48;156.48;0" keyTimes="0;0.087;0.177;.92;1" dur="10s" repeatCount="indefinite"/><animate attributeName="y" values="455;455;298.52;298.52;455" keyTimes="0;0.087;0.177;.92;1" dur="10s" repeatCount="indefinite"/></rect>
+<text x="703" y="290.52" font-size="14" fill="#a9afbb" text-anchor="middle" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.167;0.197;.92;1" dur="10s" repeatCount="indefinite"/>16.3</text>
+<rect x="736" width="50" rx="4" fill="#E0B34A" y="455" height="0"><animate attributeName="height" values="0;0;259.2;259.2;0" keyTimes="0;0.099;0.189;.92;1" dur="10s" repeatCount="indefinite"/><animate attributeName="y" values="455;455;195.8;195.8;455" keyTimes="0;0.099;0.189;.92;1" dur="10s" repeatCount="indefinite"/></rect>
+<text x="761" y="219.8" font-size="16" font-weight="700" fill="#0d0f13" text-anchor="middle" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.179;0.209;.92;1" dur="10s" repeatCount="indefinite"/>27.0</text>
+<line x1="612" y1="167.0" x2="796" y2="167.0" stroke="#ffffff" stroke-width="2" stroke-dasharray="6 5" opacity="0"><animate attributeName="opacity" values="0;0;.9;.9;0" keyTimes="0;0.180;0.210;.92;1" dur="10s" repeatCount="indefinite"/></line>
+<text x="704" y="481" font-size="17" font-weight="700" fill="#f2f3f5" text-anchor="middle">N = 16</text>
+<text x="704" y="501" font-size="13" fill="#a9afbb" text-anchor="middle">3,754 tokens per problem</text>
+<rect x="100" y="100" width="16" height="16" rx="3" fill="#8b93a1"/><text x="124" y="113" font-size="14" fill="#f2f3f5">Self-consistency</text>
+<rect x="310" y="100" width="16" height="16" rx="3" fill="#6c8ebf"/><text x="334" y="113" font-size="14" fill="#f2f3f5">No-state verifier</text>
+<rect x="520" y="100" width="16" height="16" rx="3" fill="#E0B34A"/><text x="544" y="113" font-size="14" fill="#f2f3f5">LoRA verifier (step labels)</text>
+<line x1="760" y1="108" x2="784" y2="108" stroke="#fff" stroke-width="2" stroke-dasharray="5 4"/><text x="792" y="113" font-size="14" fill="#f2f3f5">Oracle</text>
+<rect x="880" y="110" width="360" height="380" rx="14" fill="#1a1d24"/>
+<text x="1060" y="170" font-size="15" fill="#a9afbb" text-anchor="middle">at N = 16 samples</text>
+<text x="1060" y="250" font-size="78" font-weight="800" fill="#E0B34A" text-anchor="middle">27.0%<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.18;.26;.92;1" dur="10s" repeatCount="indefinite"/></text>
+<text x="1060" y="282" font-size="17" fill="#f2f3f5" text-anchor="middle">valid plans with the verifier</text>
+<text x="1060" y="345" font-size="48" font-weight="700" fill="#8b93a1" text-anchor="middle">13.7%<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.3;.38;.92;1" dur="10s" repeatCount="indefinite"/></text>
+<text x="1060" y="374" font-size="17" fill="#a9afbb" text-anchor="middle">with self-consistency voting</text>
+<g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.45;.53;.92;1" dur="10s" repeatCount="indefinite"/><rect x="920" y="402" width="280" height="62" rx="10" fill="#0d0f13" stroke="#4cc38a" stroke-width="2"/><text x="1060" y="430" font-size="22" font-weight="700" fill="#4cc38a" text-anchor="middle">+13.3 points</text><text x="1060" y="452" font-size="14" fill="#a9afbb" text-anchor="middle">95% CI [+9.3, +18.0] · 44 wins, 4 losses</text></g>
+</svg>

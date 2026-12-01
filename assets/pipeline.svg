@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 560" width="1280" height="560" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>Pipeline: exact solver labels train a step verifier that re-ranks LLM plans</title>
+<rect width="1280" height="560" rx="14" fill="#111318"/>
+<text x="40" y="52" font-size="26" font-weight="700" fill="#f2f3f5">Pipeline: free, exact step labels  →  verifier  →  better plans</text>
+<text x="40" y="80" font-size="15" fill="#a9afbb">Every number below is from the real run (300 problems, Qwen2.5-7B-Instruct planner).</text>
+<rect x="60" y="110" width="204" height="170" rx="12" fill="#1a1d24" stroke="#E0B34A" stroke-width="2.5" stroke-opacity=".25"><animate attributeName="stroke-opacity" values=".25;.25;1;.25;.25" keyTimes="0;0.00;0.05;0.12;1" dur="8s" repeatCount="indefinite"/></rect>
+<circle cx="86" cy="138" r="14" fill="#E0B34A"/><text x="86" y="144" font-size="16" font-weight="700" fill="#0d0f13" text-anchor="middle">1</text>
+<text x="110" y="144" font-size="19" font-weight="700" fill="#f2f3f5">Problems</text>
+<text x="76" y="186" font-size="15" fill="#a9afbb">300 Blocksworld tasks</text>
+<text x="76" y="216" font-size="15" fill="#a9afbb">3, 4 and 5 blocks</text>
+<text x="76" y="246" font-size="13.5" fill="#ffffff" font-weight="600">optimal plans: Fast Downward</text>
+<path d="M268 195 h26" stroke="#E0B34A" stroke-width="3" stroke-dasharray="8 6"><animate attributeName="stroke-dashoffset" from="14" to="0" dur=".7s" repeatCount="indefinite"/></path><path d="M292 187 l10 8 l-10 8" fill="none" stroke="#E0B34A" stroke-width="3" stroke-linecap="round"/>
+<rect x="304" y="110" width="204" height="170" rx="12" fill="#1a1d24" stroke="#E0B34A" stroke-width="2.5" stroke-opacity=".25"><animate attributeName="stroke-opacity" values=".25;.25;1;.25;.25" keyTimes="0;0.16;0.21;0.28;1" dur="8s" repeatCount="indefinite"/></rect>
+<circle cx="330" cy="138" r="14" fill="#E0B34A"/><text x="330" y="144" font-size="16" font-weight="700" fill="#0d0f13" text-anchor="middle">2</text>
+<text x="354" y="144" font-size="19" font-weight="700" fill="#f2f3f5">LLM planner</text>
+<text x="320" y="186" font-size="15" fill="#a9afbb">Qwen2.5-7B-Instruct</text>
+<text x="320" y="216" font-size="15" fill="#a9afbb">greedy + 16 samples each</text>
+<text x="320" y="246" font-size="15" fill="#ffffff" font-weight="600">5,100 plans</text>
+<path d="M512 195 h26" stroke="#E0B34A" stroke-width="3" stroke-dasharray="8 6"><animate attributeName="stroke-dashoffset" from="14" to="0" dur=".7s" repeatCount="indefinite"/></path><path d="M536 187 l10 8 l-10 8" fill="none" stroke="#E0B34A" stroke-width="3" stroke-linecap="round"/>
+<rect x="548" y="110" width="204" height="170" rx="12" fill="#1a1d24" stroke="#E0B34A" stroke-width="2.5" stroke-opacity=".25"><animate attributeName="stroke-opacity" values=".25;.25;1;.25;.25" keyTimes="0;0.32;0.37;0.44;1" dur="8s" repeatCount="indefinite"/></rect>
+<circle cx="574" cy="138" r="14" fill="#E0B34A"/><text x="574" y="144" font-size="16" font-weight="700" fill="#0d0f13" text-anchor="middle">3</text>
+<text x="598" y="144" font-size="19" font-weight="700" fill="#f2f3f5">Exact labels</text>
+<text x="564" y="186" font-size="15" fill="#a9afbb">STRIPS simulator + BFS h*</text>
+<text x="564" y="216" font-size="13.5" fill="#a9afbb">14,292 steps: legal, progress</text>
+<text x="564" y="246" font-size="15" fill="#ffffff" font-weight="600">VAL check: 1800 / 1800</text>
+<path d="M756 195 h26" stroke="#E0B34A" stroke-width="3" stroke-dasharray="8 6"><animate attributeName="stroke-dashoffset" from="14" to="0" dur=".7s" repeatCount="indefinite"/></path><path d="M780 187 l10 8 l-10 8" fill="none" stroke="#E0B34A" stroke-width="3" stroke-linecap="round"/>
+<rect x="792" y="110" width="204" height="170" rx="12" fill="#1a1d24" stroke="#E0B34A" stroke-width="2.5" stroke-opacity=".25"><animate attributeName="stroke-opacity" values=".25;.25;1;.25;.25" keyTimes="0;0.48;0.53;0.60;1" dur="8s" repeatCount="indefinite"/></rect>
+<circle cx="818" cy="138" r="14" fill="#E0B34A"/><text x="818" y="144" font-size="16" font-weight="700" fill="#0d0f13" text-anchor="middle">4</text>
+<text x="842" y="144" font-size="19" font-weight="700" fill="#f2f3f5">Step verifier</text>
+<text x="808" y="186" font-size="15" fill="#a9afbb">Qwen2.5-0.5B + LoRA</text>
+<text x="808" y="216" font-size="15" fill="#a9afbb">8.8M trainable parameters</text>
+<text x="808" y="246" font-size="15" fill="#ffffff" font-weight="600">AUROC 1.000 / 0.980</text>
+<path d="M1000 195 h26" stroke="#E0B34A" stroke-width="3" stroke-dasharray="8 6"><animate attributeName="stroke-dashoffset" from="14" to="0" dur=".7s" repeatCount="indefinite"/></path><path d="M1024 187 l10 8 l-10 8" fill="none" stroke="#E0B34A" stroke-width="3" stroke-linecap="round"/>
+<rect x="1036" y="110" width="204" height="170" rx="12" fill="#1a1d24" stroke="#E0B34A" stroke-width="2.5" stroke-opacity=".25"><animate attributeName="stroke-opacity" values=".25;.25;1;.25;.25" keyTimes="0;0.64;0.69;0.76;1" dur="8s" repeatCount="indefinite"/></rect>
+<circle cx="1062" cy="138" r="14" fill="#E0B34A"/><text x="1062" y="144" font-size="16" font-weight="700" fill="#0d0f13" text-anchor="middle">5</text>
+<text x="1086" y="144" font-size="19" font-weight="700" fill="#f2f3f5">Best-of-N</text>
+<text x="1052" y="186" font-size="13.5" fill="#a9afbb">score = sum of log P(legal)</text>
+<text x="1052" y="216" font-size="15" fill="#a9afbb">pick the top-scoring plan</text>
+<text x="1052" y="246" font-size="15" fill="#ffffff" font-weight="600">27.0% vs 13.7% voting</text>
+<path d="M 80 302 H 1220" stroke="#2a2f3a" stroke-width="4" fill="none"/>
+<circle r="7" fill="#E0B34A"><animateMotion path="M 80 302 H 1220" dur="8s" begin="0.0s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.06;.94;1" dur="8s" begin="0.0s" repeatCount="indefinite"/></circle>
+<circle r="7" fill="#E0B34A"><animateMotion path="M 80 302 H 1220" dur="8s" begin="-1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.06;.94;1" dur="8s" begin="-1.6s" repeatCount="indefinite"/></circle>
+<circle r="7" fill="#E0B34A"><animateMotion path="M 80 302 H 1220" dur="8s" begin="-3.2s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.06;.94;1" dur="8s" begin="-3.2s" repeatCount="indefinite"/></circle>
+<circle r="7" fill="#E0B34A"><animateMotion path="M 80 302 H 1220" dur="8s" begin="-4.800000000000001s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.06;.94;1" dur="8s" begin="-4.800000000000001s" repeatCount="indefinite"/></circle>
+<circle r="7" fill="#E0B34A"><animateMotion path="M 80 302 H 1220" dur="8s" begin="-6.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.06;.94;1" dur="8s" begin="-6.4s" repeatCount="indefinite"/></circle>
+<text x="60" y="340" font-size="14" fill="#a9afbb">plans flow left to right; labels come from the simulator, never from a person or a model</text>
+<rect x="40" y="372" width="1200" height="150" rx="12" fill="#1a1d24"/>
+<text x="62" y="402" font-size="17" font-weight="700" fill="#f2f3f5">Worked example (problem b4_0010): the simulator checks each step as it arrives</text>
+<g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.105;0.137;.95;1" dur="9.5s" repeatCount="indefinite"/><rect x="62" y="424" width="212" height="46" rx="8" fill="#0d0f13" stroke="#4cc38a" stroke-width="2.5"/><text x="76" y="453" font-size="17" fill="#f2f3f5" font-family="Consolas, Menlo, monospace">(pick-up b1)</text><text x="258" y="455" font-size="22" font-weight="700" fill="#4cc38a" text-anchor="end">✓</text></g>
+<g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.211;0.242;.95;1" dur="9.5s" repeatCount="indefinite"/><rect x="296" y="424" width="212" height="46" rx="8" fill="#0d0f13" stroke="#4cc38a" stroke-width="2.5"/><text x="310" y="453" font-size="17" fill="#f2f3f5" font-family="Consolas, Menlo, monospace">(stack b1 b4)</text><text x="492" y="455" font-size="22" font-weight="700" fill="#4cc38a" text-anchor="end">✓</text></g>
+<g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.316;0.347;.95;1" dur="9.5s" repeatCount="indefinite"/><rect x="530" y="424" width="212" height="46" rx="8" fill="#0d0f13" stroke="#4cc38a" stroke-width="2.5"/><text x="544" y="453" font-size="17" fill="#f2f3f5" font-family="Consolas, Menlo, monospace">(pick-up b2)</text><text x="726" y="455" font-size="22" font-weight="700" fill="#4cc38a" text-anchor="end">✓</text></g>
+<g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.421;0.453;.95;1" dur="9.5s" repeatCount="indefinite"/><rect x="764" y="424" width="212" height="46" rx="8" fill="#0d0f13" stroke="#4cc38a" stroke-width="2.5"/><text x="778" y="453" font-size="17" fill="#f2f3f5" font-family="Consolas, Menlo, monospace">(stack b2 b3)</text><text x="960" y="455" font-size="22" font-weight="700" fill="#4cc38a" text-anchor="end">✓</text></g>
+<g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.526;0.558;.95;1" dur="9.5s" repeatCount="indefinite"/><rect x="998" y="424" width="212" height="46" rx="8" fill="#0d0f13" stroke="#ef5b5b" stroke-width="2.5"/><text x="1012" y="453" font-size="17" fill="#f2f3f5" font-family="Consolas, Menlo, monospace">(pick-up b4)</text><text x="1194" y="455" font-size="22" font-weight="700" fill="#ef5b5b" text-anchor="end">✗</text></g>
+<g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.568;0.611;.95;1" dur="9.5s" repeatCount="indefinite"/><text x="62" y="500" font-size="16" fill="#ef5b5b" font-weight="600">Illegal: b4 is covered by b1. The plan is cut here and its verifier score drops, so best-of-N skips it.</text></g>
+</svg>
