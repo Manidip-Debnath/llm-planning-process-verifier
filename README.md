@@ -5,7 +5,7 @@
 CSI-4130/5130 Artificial Intelligence, Course Project (solo)
 Author: Manidip Debnath (manidipdeb@oakland.edu)
 
-Final report: [`report/report.pdf`](report/report.pdf) · Demo video: _link to be added_
+Final report: [`report/report.pdf`](report/report.pdf) · Presentation video (6.5 min): [watch on Google Drive](https://drive.google.com/file/d/1FKjUiUaUmWLJVYLZ9ne71IscEXr77rHe/view?usp=sharing)
 
 ## Problem
 
