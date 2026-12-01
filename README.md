@@ -2,6 +2,14 @@
 
 # Free Process Supervision for LLM Planning
 
+<p align="left">
+  <img alt="python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-887149?logo=python&logoColor=white">
+  <img alt="framework PyTorch" src="https://img.shields.io/badge/framework-PyTorch-111111?logo=pytorch&logoColor=white">
+  <img alt="library Transformers + PEFT" src="https://img.shields.io/badge/library-Transformers%20%2B%20PEFT-C9A24D?logo=huggingface&logoColor=white">
+  <img alt="task LLM planning" src="https://img.shields.io/badge/task-LLM%20planning-887149">
+  <img alt="CSI 4130/5130 Oakland University" src="https://img.shields.io/badge/CSI%204130%2F5130-Oakland%20University-111111">
+</p>
+
 **Training a small step-level verifier from exact solver labels, and using it to pick better plans from an LLM planner**
 
 CSI-4130/5130 Artificial Intelligence, Course Project (solo)
