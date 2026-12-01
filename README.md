@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/banner.svg" alt="Manidip Debnath, Oakland University: Free Process Supervision for LLM Planning" width="100%"></p>
+
 # Free Process Supervision for LLM Planning
 
 **Training a small step-level verifier from exact solver labels, and using it to pick better plans from an LLM planner**
@@ -13,6 +15,10 @@ Language models often write plans that look right but break a rule at some step,
 
 > **Question.** Can a small verifier trained on exact, solver-derived step labels pick better plans than self-consistency, at the same number of sampled plans (the same generated tokens)?
 
+## Pipeline
+
+<p align="center"><img src="assets/pipeline.svg" alt="Animated pipeline: problems, LLM planner, exact labels, step verifier, best-of-N" width="100%"></p>
+
 ## Headline result
 
 300 Blocksworld problems (3, 4 and 5 blocks), planner Qwen2.5-7B-Instruct (16 samples per problem), verifier Qwen2.5-0.5B-Instruct with LoRA. 5-fold cross-validation **by problem**, so each problem is scored by a verifier that never trained on it.
@@ -25,7 +31,9 @@ Language models often write plans that look right but break a rule at some step,
 
 (Valid plans, % of 300 problems. Oracle = any valid plan among the N samples. Greedy decoding: 8.3%.)
 
-![validity vs tokens](report/fig_headline.png)
+<p align="center"><img src="assets/results.svg" alt="Animated chart: valid plans at equal sampling cost" width="100%"></p>
+
+Static version of the figure: [`report/fig_headline.png`](report/fig_headline.png).
 
 - The LoRA verifier closes 87–91% of the gap between a random sample and the oracle and beats self-consistency at every N ≥ 2.
 - It needs the world state: a verifier that only sees action-sequence features helps less, and its gain at N=16 (+2.7, CI [−1.3, +6.7]) is not significant.
@@ -35,6 +43,8 @@ Language models often write plans that look right but break a rule at some step,
 - Verifier quality (validation AUROC): LoRA verifier 1.000 for *legal*, 0.980 for *progress*; no-state baseline 0.84 / 0.86.
 - 90% of the planner's plans contain an illegal step and 37% fail at the very first action; the most common error is acting on a block that is not clear (44%). See the report, Section 5.6.
 - The simulator agrees with the VAL validator on 1800/1800 test plans.
+
+<p align="center"><img src="assets/insights.svg" alt="Animated charts: ablation, failure analysis, error compounding" width="100%"></p>
 
 Full tables: [`results/crossval_tables.md`](results/crossval_tables.md), [`results/baselines_Qwen2.5-7B-Instruct_state.md`](results/baselines_Qwen2.5-7B-Instruct_state.md).
 
